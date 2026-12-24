@@ -33,7 +33,9 @@ fit:
 evaluate:
   cv:
     method: none           # none | chrono (fit early sessions, score later ones)
-    train_frac: 0.67
+                           # | session_kfold (session i -> fold i mod n_folds; every session scored once)
+    train_frac: 0.67       # chrono only
+    n_folds: 5             # session_kfold only
     warm_start_from_nested: false  # training-parent optima only; enabled by reward_ladder
 
 validate:                  # parameter and model recovery

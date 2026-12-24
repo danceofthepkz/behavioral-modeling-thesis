@@ -1,0 +1,5 @@
+_include: main_ladder_kfold
+about: Session-interleaved 5-fold CV of the 18-model protocol on the five new mice, reported separately.
+datasets: [new5]
+overrides:
+  collect.groups: null

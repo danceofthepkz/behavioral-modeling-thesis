@@ -335,7 +335,7 @@ def collect(plan_path, allow_partial=False, plots=True):
             if not quality["passed_present_units"]:
                 print("Full-fit convergence or nesting checks failed; inspect fit_quality.json.")
                 return 1
-        if cfg["evaluate"]["cv"]["method"] == "chrono":
+        if cfg["evaluate"]["cv"]["method"] != "none":
             if not _collect_cv(done, cfg, out, prefix, ctx):
                 print("Embedded CV failed score/convergence checks; inspect cv_verification.csv.")
                 return 1
@@ -362,12 +362,28 @@ def _collect_cv(done, cfg, out, prefix, ctx):
     from .audit_cv import audit_outputs
     verified = audit_outputs(done, ctx)
     verified.to_csv(out/f"{prefix}cv_verification.csv", index=False)
-    rows = []
+    rows, fold_rows = [], []
     for unit, outer in done:
         r = outer["result"]
-        fit = r.get("cv_record", {}).get("training_fit", {})
+        record = r.get("cv_record", {})
+        fit = record.get("training_fit", {})
+        if record.get("method") == "session_kfold":  # summarize folds; per-fold detail in cv_folds.csv
+            fits = [f["training_fit"] for f in record["folds"]]
+            fit = {"nll": sum(x["nll"] for x in fits), "n_lik": sum(x["n_lik"] for x in fits),
+                   "n_starts": sum(x["n_starts"] for x in fits), "n_failed": sum(x["n_failed"] for x in fits),
+                   "n_repeated": None,
+                   "at_bound": sorted({p for x in fits for p in x.get("at_bound", [])})}
+            for f in record["folds"]:
+                fold_rows.append({"variant": unit["variant"], "mouse": unit["mouse"], "model": unit["model"],
+                                  "fold": f["fold"], "test_sessions": ";".join(map(str, f["test_sessions"])),
+                                  "n_train_scored": f["n_train_scored"], "n_test_scored": f["n_test_scored"],
+                                  "test_nll": f["test_nll"], "test_nll_per_trial": f["test_nll_per_trial"],
+                                  "train_nll": f["training_fit"]["nll"], "train_success": f["training_fit"]["success"],
+                                  "at_bound": ";".join(f["training_fit"].get("at_bound", [])),
+                                  **{f"train_p_{k}": v for k, v in f["training_fit"]["params"].items()}})
         row = {"variant": unit["variant"], "label": unit["label"], "mouse": unit["mouse"],
                "model": unit["model"], "cv_success": r.get("cv_success", False),
+               "cv_method": record.get("method", "chrono"), "cv_n_folds": r.get("cv_n_folds"),
                "cv_train_sessions": r.get("cv_train_sessions"),
                "cv_test_nll": r.get("cv_test_nll"), "cv_n_test": r.get("cv_n_test"),
                "cv_nll_per_trial": r.get("cv_nll_per_trial"),
@@ -376,6 +392,8 @@ def _collect_cv(done, cfg, out, prefix, ctx):
                "n_repeated": fit.get("n_repeated"), "at_bound": ";".join(fit.get("at_bound", []))}
         row.update({f"train_p_{k}": v for k, v in fit.get("params", {}).items()})
         rows.append(row)
+    if fold_rows:
+        pd.DataFrame(fold_rows).to_csv(out/f"{prefix}cv_folds.csv", index=False)
     scores = pd.DataFrame(rows).merge(verified, on=["variant", "model", "mouse"])
     scores.to_csv(out/f"{prefix}cv_scores.csv", index=False)
     passed = bool(verified.verified.all() and verified.training_converged.all())

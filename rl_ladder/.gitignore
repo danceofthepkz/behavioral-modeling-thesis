@@ -13,3 +13,6 @@ __pycache__/
 *.npz
 *.pkl
 *.mat
+
+# Exported per-mouse results (derived from lab data)
+rl_results_export/

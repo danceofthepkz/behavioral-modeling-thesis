@@ -19,7 +19,8 @@ def test_primary_nested_starts_do_not_silently_fit_supplementary_models():
 
 
 @pytest.mark.parametrize("experiment,n_mice,n_units", [
-    ("main_ladder", 19, 684), ("smoke_main_ladder", 1, 36), ("main_new_mice", 5, 180)])
+    ("main_ladder", 19, 684), ("smoke_main_ladder", 1, 36), ("main_new_mice", 5, 180),
+    ("main_ladder_kfold", 19, 684), ("smoke_main_ladder_kfold", 1, 36), ("main_new_mice_kfold", 5, 180)])
 def test_primary_submission_has_only_agreed_models_and_comparable_data(
         tmp_path, monkeypatch, experiment, n_mice, n_units):
     monkeypatch.setenv("RL_LADDER_RESULTS", str(tmp_path))
@@ -39,15 +40,18 @@ def test_primary_submission_has_only_agreed_models_and_comparable_data(
             assert all(all(u["cfg"][k] == cfg[k] for k in
                            ("data", "preprocess", "fit", "evaluate")) for u in matched)
             assert cfg["preprocess"]["correction"] == "mask"
+            kfold = experiment.endswith("_kfold")
+            assert plan["task"] == ("cv" if kfold else "fit")
             assert cfg["evaluate"]["cv"] == {
-                "method": "chrono", "train_frac": .67, "warm_start_from_nested": True}
+                "method": "session_kfold" if kfold else "chrono", "train_frac": .67,
+                "n_folds": 5, "warm_start_from_nested": True}
             assert cfg["fit"]["warm_start_from_nested"]
             assert cfg["collect"]["require_fit_success"]
             contrasts = cfg["collect"]["contrasts"]
             assert len(contrasts) == 29
             assert len({tuple(pair) for pair in contrasts}) == 29
             assert all(a in PRIMARY and b in PRIMARY for a, b in contrasts)
-    if experiment == "main_new_mice":
+    if experiment.startswith("main_new_mice"):
         assert all(u["cfg"]["data"]["variant"] == "current" for u in units)
         assert all(u["cfg"]["collect"]["groups"] is None for u in units)
     else:

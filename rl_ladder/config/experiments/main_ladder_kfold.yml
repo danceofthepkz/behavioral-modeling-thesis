@@ -1,0 +1,10 @@
+_include: main_ladder
+about: >
+  Session-interleaved 5-fold CV for the primary 18-model protocol (paper19, both
+  C reset policies). Session i (date order) is held out in fold i mod 5, so every
+  scored trial is scored once and all stages of learning contribute. Training-only
+  fits; full-data MLE, BIC and BMS stay in main_ladder_v023 and are not refitted.
+task: cv
+overrides:
+  evaluate.cv.method: session_kfold
+  evaluate.cv.n_folds: 5

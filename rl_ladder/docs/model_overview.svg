@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1158" viewBox="0 0 1500 1158" font-family="Inter,'Helvetica Neue',Arial,sans-serif">
+<title>Our RL model: bases, history terms, and update rules</title>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#111111"/></marker><marker id="headgray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a8a8a"/></marker></defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40" y="46" font-size="24" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">Our RL model: one log-odds, built from a learning base plus history terms</text>
+<text x="40" y="74" font-size="13.5" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Notation:  s = stimulus (High / Low)  ·  c = choice (H / L)  ·  r = reward (1 / 0)  ·  y = +1 if c = H, −1 if c = L  ·  f = +1 if rewarded, −1 if not</text>
+<text x="40" y="118" font-size="17" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">1.  Learning base  —  pick one</text>
+<rect x="40" y="132" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="170" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">S0</text>
+<text x="62" y="194" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Stimulus-specific learning</text>
+<line x1="270" y1="146" x2="270" y2="210" stroke="#d9d9d9"/>
+<text x="290" y="162" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="162" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">β<tspan baseline-shift="sub" font-size="75%">Q</tspan> · [ Q(s, H) − Q(s, L) ]</text>
+<text x="290" y="186" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="186" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">Q(s, c) ← Q(s, c) + α · ( r − Q(s, c) )</text>
+<text x="370" y="210" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">one value per stimulus and action; only the used one changes</text>
+<rect x="40" y="238" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="276" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">A0</text>
+<text x="62" y="300" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Action reliability (original)</text>
+<line x1="270" y1="252" x2="270" y2="316" stroke="#d9d9d9"/>
+<text x="290" y="268" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="268" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">5 · ( m + 2b ),   m = Q(H) if s = High,  −Q(L) if s = Low</text>
+<text x="290" y="292" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="292" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">δ = r − Q(c),   Q(c) ← Q(c) + α · δ</text>
+<text x="370" y="316" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">two values, shared by both stimuli; Collina et al. simple model</text>
+<rect x="40" y="344" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="382" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">B0</text>
+<text x="62" y="406" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">A0 + coupling γ (original)</text>
+<line x1="270" y1="358" x2="270" y2="422" stroke="#d9d9d9"/>
+<text x="290" y="374" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="374" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">same as A0</text>
+<text x="290" y="398" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="398" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">A0 update, plus  Q(unchosen) ← Q(unchosen) − γ · α · δ</text>
+<text x="370" y="422" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">Collina et al. choice-history model; γ = 0 gives A0</text>
+<text x="40" y="484" font-size="17" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">2.  History terms  —  add any combination</text>
+<rect x="40" y="498" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="536" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">b</text>
+<text x="62" y="560" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Bias</text>
+<line x1="270" y1="512" x2="270" y2="576" stroke="#d9d9d9"/>
+<text x="290" y="528" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="528" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">b   (A0 / B0: inside the base, as 2b)</text>
+<text x="290" y="552" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="552" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">none — a fixed preference for High</text>
+<text x="370" y="576" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">always included</text>
+<rect x="40" y="604" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="642" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">R</text>
+<text x="62" y="666" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Action value V</text>
+<line x1="270" y1="618" x2="270" y2="682" stroke="#d9d9d9"/>
+<text x="290" y="634" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="634" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">β<tspan baseline-shift="sub" font-size="75%">V</tspan> · [ V(H) − V(L) ]</text>
+<text x="290" y="658" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="658" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">V(c) ← V(c) + α<tspan baseline-shift="sub" font-size="75%">V</tspan> · ( r − V(c) )</text>
+<text x="370" y="682" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">how well each action paid off, ignoring the stimulus</text>
+<rect x="40" y="710" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="748" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">C</text>
+<text x="62" y="772" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Choice kernel k</text>
+<line x1="270" y1="724" x2="270" y2="788" stroke="#d9d9d9"/>
+<text x="290" y="740" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="740" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">β<tspan baseline-shift="sub" font-size="75%">C</tspan> · k</text>
+<text x="290" y="764" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="764" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">k ← (1 − α<tspan baseline-shift="sub" font-size="75%">C</tspan>) · k + α<tspan baseline-shift="sub" font-size="75%">C</tspan> · y</text>
+<text x="370" y="788" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">repeat recent choices, whether or not they were rewarded</text>
+<rect x="40" y="816" width="800" height="92" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="854" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">F</text>
+<text x="62" y="878" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Choice × feedback h</text>
+<line x1="270" y1="830" x2="270" y2="894" stroke="#d9d9d9"/>
+<text x="290" y="846" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">adds</text>
+<text x="370" y="846" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">β<tspan baseline-shift="sub" font-size="75%">F</tspan> · h</text>
+<text x="290" y="870" font-size="12" fill="#8a8a8a" font-weight="600" text-anchor="start" xml:space="preserve">update</text>
+<text x="370" y="870" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">h ← (1 − α<tspan baseline-shift="sub" font-size="75%">F</tspan>) · h + α<tspan baseline-shift="sub" font-size="75%">F</tspan> · y · f</text>
+<text x="370" y="894" font-size="15" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve" font-style="italic">lean toward the recently correct side (= recent stimuli in our task)</text>
+<text x="1075.0" y="446.0" font-size="17" fill="#111111" font-weight="700" text-anchor="middle" xml:space="preserve">3.  Combine</text>
+<text x="1370.0" y="446.0" font-size="17" fill="#111111" font-weight="700" text-anchor="middle" xml:space="preserve">4.  Choose</text>
+<line x1="840" y1="178.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<line x1="840" y1="284.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<line x1="840" y1="390.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<line x1="840" y1="544.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<line x1="840" y1="650.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<line x1="840" y1="756.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<line x1="840" y1="862.0" x2="936" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<rect x="940" y="462.0" width="270" height="116" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="1075.0" y="500.0" font-size="16" fill="#111111" font-weight="700" text-anchor="middle" xml:space="preserve">log-odds =</text>
+<text x="1075.0" y="526.0" font-size="15" fill="#111111" font-weight="400" text-anchor="middle" xml:space="preserve">base term + b</text>
+<text x="1075.0" y="548.0" font-size="15" fill="#111111" font-weight="400" text-anchor="middle" xml:space="preserve">+ R + C + F</text>
+<text x="1075.0" y="568.0" font-size="12" fill="#8a8a8a" font-weight="400" text-anchor="middle" xml:space="preserve">(unused terms are 0)</text>
+<line x1="1210" y1="520.0" x2="1266" y2="520.0" stroke="#111111" stroke-width="1.4" marker-end="url(#head)"/>
+<rect x="1270" y="462.0" width="200" height="116" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="1370.0" y="512.0" font-size="16" fill="#111111" font-weight="700" text-anchor="middle" xml:space="preserve">P(choose High)</text>
+<text x="1370.0" y="538.0" font-size="15" fill="#111111" font-weight="400" text-anchor="middle" xml:space="preserve">= σ( log-odds )</text>
+<path d="M1370.0 578.0 V948 H440.0" fill="none" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="6 5"/>
+<line x1="440.0" y1="948" x2="440.0" y2="914" stroke="#8a8a8a" stroke-width="1.4" stroke-dasharray="6 5" marker-end="url(#headgray)"/>
+<text x="905.0" y="970" font-size="13.5" fill="#555555" font-weight="400" text-anchor="middle" xml:space="preserve">After the choice and reward are observed, Q, V, k and h update — then the next trial</text>
+<line x1="40" y1="990" x2="1460" y2="990" stroke="#d9d9d9"/>
+<text x="40" y="1016" font-size="17" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">Baselines  —  no learning</text>
+<rect x="40" y="1028" width="560" height="64" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="62" y="1068" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">M1</text>
+<text x="130" y="1056" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Bias only</text>
+<text x="130" y="1078" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">log-odds = b</text>
+<rect x="620" y="1028" width="840" height="64" rx="9" fill="#ffffff" stroke="#111111" stroke-width="1.4"/>
+<text x="642" y="1068" font-size="22" fill="#111111" font-weight="700" text-anchor="start" xml:space="preserve">M2</text>
+<text x="710" y="1056" font-size="13" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Noisy win-stay / lose-shift: follow the rule with probability 1 − ε/2</text>
+<text x="710" y="1078" font-size="15" fill="#111111" font-weight="400" text-anchor="start" xml:space="preserve">log-odds = w · y(previous) · f(previous),   w = log[ (1 − ε/2) / (ε/2) ]</text>
+<text x="40" y="1132" font-size="13.5" fill="#555555" font-weight="400" text-anchor="start" xml:space="preserve">Model names = base + terms, e.g.  S+C,  S+F+C,  S+R+F+C,  A+C,  B+F+C.   The main experiment uses 18 models: M1, M2, eight S models (all R / C / F combinations), four A and four B models (C / F combinations).</text>
+</svg>

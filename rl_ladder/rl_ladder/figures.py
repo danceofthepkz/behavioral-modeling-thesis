@@ -9,6 +9,8 @@ Figures (written to <results>/figures/<fit run>/):
     3_best_model_per_mouse.png Delta-BIC heat map, mouse x model, best model marked
     4_ppc_<MOUSE>.png          real vs simulated learning curves, one panel per model
     5_ppc_error.png            how far each model's simulated curves are from the real ones
+    6_traj_<MOUSE>.png         learning trajectories: P(choose High) after High / Low stimuli,
+                               200-trial window as in the original generateLearningCurves
     ppc_metrics.csv            the numbers behind figure 5
 
 Simulations use each mouse's fitted parameters and its real stimulus sequence
@@ -182,11 +184,38 @@ def fig_best_per_mouse(delta, order, group, path, cap=50):
 
 
 # ---------------------------------------------------------------- PPC
-def _session_index(trials):
+def _session_index(trials, include_ct=True):
+    """Trial indices per session and category. Correction trials are included by
+    default, matching the paper's per-category 75% accuracy criterion."""
     sessions = np.unique(trials.session)
-    hi = [np.flatnonzero((trials.session == s) & ~trials.is_ct & (trials.stim == 1)) for s in sessions]
-    lo = [np.flatnonzero((trials.session == s) & ~trials.is_ct & (trials.stim == 0)) for s in sessions]
+    keep = np.ones(trials.n, dtype=bool) if include_ct else ~trials.is_ct
+    hi = [np.flatnonzero((trials.session == s) & keep & (trials.stim == 1)) for s in sessions]
+    lo = [np.flatnonzero((trials.session == s) & keep & (trials.stim == 0)) for s in sessions]
     return hi, lo
+
+
+def _trajectories(choice, stim, window=200, step=50, min_n=5):
+    """Learning trajectories as in the original generateLearningCurves.
+
+    choice: (n_sims, n_trials). Returns (n_sims, n_points, 2) holding
+    P(choose High | High stimulus) and P(choose High | Low stimulus), each a
+    mean over that category's trials within the last `window` trials
+    (at least `min_n` of them), sampled every `step` trials; and the trial
+    numbers of the samples.
+    """
+    choice = np.atleast_2d(choice).astype(float)
+    n = choice.shape[1]
+    t = np.arange(step, n + 1, step)
+    start = np.maximum(t - window, 0)
+    out = np.full((choice.shape[0], len(t), 2), np.nan)
+    for j, k in enumerate((1, 0)):
+        m = (stim == k).astype(float)
+        cs = np.concatenate([np.zeros((choice.shape[0], 1)), np.cumsum(choice * m, axis=1)], axis=1)
+        cn = np.concatenate([[0.0], np.cumsum(m)])
+        cnt = cn[t] - cn[start]
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out[:, :, j] = np.where(cnt >= min_n, (cs[:, t] - cs[:, start]) / cnt, np.nan)
+    return out, t
 
 
 def _curves(choice, hi, lo):
@@ -201,7 +230,9 @@ def _curves(choice, hi, lo):
     return out
 
 
-def simulate_ppc(ctx, fits, mice, models, cfg, n_sims, seed=2026):
+def simulate_ppc(ctx, fits, mice, models, cfg, n_sims, seed=2026, traj_out=None):
+    """Session accuracy curves (returned) and, if traj_out is a dict, learning
+    trajectories keyed by (mouse, model): (trial, real, sim mean, 5%, 95%)."""
     reset = reset_flags(cfg["model"]["session_reset"])
     results, rows = {}, []
     for mouse in mice:
@@ -209,6 +240,7 @@ def simulate_ppc(ctx, fits, mice, models, cfg, n_sims, seed=2026):
         trials, lik = preprocess(raw, cfg)
         hi, lo = _session_index(trials)
         real = _curves(trials.choice, hi, lo)[0]
+        real_traj, traj_t = _trajectories(trials.choice, trials.stim)
         for model in models:
             if (mouse, model) not in fits:
                 continue
@@ -229,6 +261,11 @@ def simulate_ppc(ctx, fits, mice, models, cfg, n_sims, seed=2026):
             ok = np.isfinite(real)
             inside = (real >= lo_b) & (real <= hi_b)
             results[(mouse, model)] = (real, mean, lo_b, hi_b)
+            if traj_out is not None:
+                st, _ = _trajectories(sims, trials.stim)
+                traj_out[(mouse, model)] = (traj_t, real_traj[0], np.nanmean(st, axis=0),
+                                            np.nanpercentile(st, 5, axis=0),
+                                            np.nanpercentile(st, 95, axis=0))
             rows.append({"mouse": mouse, "model": model,
                          "mean_abs_error": float(np.mean(np.abs(real - mean)[ok])),
                          "coverage_90": float(np.mean(inside[ok])),
@@ -255,18 +292,20 @@ def fig_ppc_mouse(mouse, group, models, ppc, delta, path):
             ax.scatter(x, real[:, k], s=14, color=color, edgecolors="white", linewidths=0.8,
                        zorder=3)
         ax.axhline(0.5, color=AXIS, lw=0.6, zorder=0)
+        ax.axhline(0.75, color=AXIS, lw=0.6, zorder=0)
         dv = delta.at[mouse, model]
         ax.set_title(f"{model}   " + ("best BIC" if dv == 0 else f"ΔBIC +{dv:.0f}"), loc="left",
                      fontsize=9, color=INK if dv == 0 else INK2,
                      fontweight="bold" if dv == 0 else "normal")
         ax.set_ylim(0, 1.02)
+        ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
         ax.grid(axis="y")
     for ax in axes.ravel()[len(models):]:
         ax.set_visible(False)
     for ax in axes[-1]:
         ax.set_xlabel("session")
     for ax in axes[:, 0]:
-        ax.set_ylabel("accuracy")
+        ax.set_ylabel("accuracy (all trials)")
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
     handles = [Line2D([], [], marker="o", ls="", color=BLUE, markeredgecolor="white", label="real, High trials"),
@@ -276,6 +315,51 @@ def fig_ppc_mouse(mouse, group, models, ppc, delta, path):
     fig.legend(handles=handles, loc="upper right", ncol=4, fontsize=8, bbox_to_anchor=(1.0, 1.02))
     fig.suptitle(f"{mouse} ({group}): real vs simulated learning curves", x=0.01, ha="left",
                  y=1.02, fontsize=11, color=INK)
+    fig.tight_layout()
+    fig.savefig(path)
+    plt.close(fig)
+
+
+def fig_traj_mouse(mouse, group, models, traj, delta, path):
+    """Learning trajectories: P(choose High) after High and after Low stimuli."""
+    plt = _plt()
+    ncol = 5
+    nrow = int(np.ceil(len(models) / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(13, 2.5 * nrow + 0.6), sharex=True,
+                             sharey=True, squeeze=False)
+    for ax, model in zip(axes.ravel(), models):
+        if (mouse, model) not in traj:
+            ax.set_visible(False)
+            continue
+        t, real, mean, lo_b, hi_b = traj[(mouse, model)]
+        x = t / 1000
+        for k, color in ((0, BLUE), (1, ORANGE)):
+            ax.fill_between(x, lo_b[:, k], hi_b[:, k], color=color, alpha=0.15, linewidth=0)
+            ax.plot(x, mean[:, k], color=color, lw=1.2, ls=(0, (4, 2)))
+            ax.plot(x, real[:, k], color=color, lw=1.7)
+        ax.axhline(0.5, color=AXIS, lw=0.6, zorder=0)
+        dv = delta.at[mouse, model]
+        ax.set_title(f"{model}   " + ("best BIC" if dv == 0 else f"ΔBIC +{dv:.0f}"), loc="left",
+                     fontsize=9, color=INK if dv == 0 else INK2,
+                     fontweight="bold" if dv == 0 else "normal")
+        ax.set_ylim(0, 1.0)
+        ax.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
+        ax.grid(axis="y")
+    for ax in axes.ravel()[len(models):]:
+        ax.set_visible(False)
+    for ax in axes[-1]:
+        ax.set_xlabel("trial (thousands)")
+    for ax in axes[:, 0]:
+        ax.set_ylabel("P(choose High)")
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    handles = [Line2D([], [], color=BLUE, lw=1.7, label="real, after High stimulus"),
+               Line2D([], [], color=ORANGE, lw=1.7, label="real, after Low stimulus"),
+               Line2D([], [], color=INK2, lw=1.2, ls=(0, (4, 2)), label="model mean"),
+               Patch(color=INK2, alpha=0.15, label="model 90% range")]
+    fig.legend(handles=handles, loc="upper right", ncol=4, fontsize=8, bbox_to_anchor=(1.0, 1.02))
+    fig.suptitle(f"{mouse} ({group}): learning trajectories, real vs simulated "
+                 "(200-trial window)", x=0.01, ha="left", y=1.02, fontsize=11, color=INK)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
@@ -301,7 +385,7 @@ def fig_ppc_error(metrics, order, group, path):
     ax.tick_params(length=0)
     ax.set_title("How well simulations reproduce the real learning curves", loc="left")
     cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
-    cb.set_label("mean |real − simulated| session accuracy\n(colour capped at 95th percentile)", color=INK2)
+    cb.set_label("mean |real − simulated| session accuracy, all trials\n(colour capped at 95th percentile)", color=INK2)
     cb.outline.set_visible(False)
     fig.savefig(path)
     plt.close(fig)
@@ -339,11 +423,14 @@ def make_figures(fit_run="core_ladder", variant=None, recovery_run="model_recove
     written.append("3_best_model_per_mouse.png")
 
     print(f"simulating {n_sims} runs for {len(mice)} mice x {len(models)} models ...")
-    ppc, metrics = simulate_ppc(ctx, fits, order, models, cfg, n_sims)
+    traj = {}
+    ppc, metrics = simulate_ppc(ctx, fits, order, models, cfg, n_sims, traj_out=traj)
     metrics.to_csv(out / "ppc_metrics.csv", index=False)
     for mouse in order:
         fig_ppc_mouse(mouse, group[mouse], models, ppc, delta, out / f"4_ppc_{mouse}.png")
+        fig_traj_mouse(mouse, group[mouse], models, traj, delta, out / f"6_traj_{mouse}.png")
     written.append(f"4_ppc_<mouse>.png x {len(order)}")
+    written.append(f"6_traj_<mouse>.png x {len(order)}")
     fig_ppc_error(metrics, order, group, out / "5_ppc_error.png")
     written += ["5_ppc_error.png", "ppc_metrics.csv"]
     print(f"variant: {variant}\nfigures in {out}:")

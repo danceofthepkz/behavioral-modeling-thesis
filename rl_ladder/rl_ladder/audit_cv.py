@@ -4,7 +4,7 @@ import pandas as pd
 
 from .config import stable_hash
 from .data import load_mouse
-from .evaluate import verify_cv_record
+from .evaluate import verify_any_cv_record
 from .models.registry import parents, reset_flags
 from .preprocess import preprocess
 from .provenance import environment_record
@@ -32,7 +32,11 @@ def audit_outputs(done, ctx):
             record = r["cv_record"]
             expected_seed = seed_for(cfg["fit"]["seed"], unit["model"], unit["mouse"]) + 7
             if (record["seed"] != expected_seed or record["fit_config"] != cfg["fit"]
-                    or record["train_frac"] != cfg["evaluate"]["cv"]["train_frac"]
+                    or record.get("method", "chrono") != cfg["evaluate"]["cv"]["method"]
+                    or (record.get("method", "chrono") == "chrono"
+                        and record["train_frac"] != cfg["evaluate"]["cv"]["train_frac"])
+                    or (record.get("method") == "session_kfold"
+                        and record["n_folds"] != cfg["evaluate"]["cv"]["n_folds"])
                     or (unit["task"] == "cv" and unit["seed"] != expected_seed)):
                 raise ValueError("CV training configuration differs from the plan")
             expected_parents = (parents(ctx.models[unit["model"]], ctx.models)
@@ -41,7 +45,7 @@ def audit_outputs(done, ctx):
                     or set(record.get("training_parent_nll", {})) != set(expected_parents)):
                 raise ValueError("CV training-parent initialization differs from the plan")
             trials, lik = preprocess(raw, cfg)
-            checked = verify_cv_record(ctx.models[unit["model"]], trials, lik,
+            checked = verify_any_cv_record(ctx.models[unit["model"]], trials, lik,
                                        reset_flags(cfg["model"]["session_reset"]), r)
             row.update({"verified": checked["passed"],
                         "training_converged": checked["training_converged"],

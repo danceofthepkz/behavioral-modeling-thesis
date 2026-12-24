@@ -24,7 +24,7 @@ from .config import (apply_overrides, experiment_path, load_default, load_yaml, 
                      stable_hash)
 from .data import load_mouse, resolve_mice
 from .models.registry import reset_flags, resolve_models
-from .service import atomic_write_json, context, get_cv, get_or_fit, read_json, seed_for
+from .service import CV_METHODS, atomic_write_json, context, get_cv, get_or_fit, read_json, seed_for
 
 TASKS = ("fit", "cv", "ppc", "param_recovery", "model_recovery")
 
@@ -68,8 +68,8 @@ def expand(ctx, exp, cli_overrides, name):
             cfg = apply_overrides(cfg, grid_point)
             cfg = apply_overrides(cfg, cli_overrides)
             reset_flags(cfg["model"]["session_reset"])  # fail early on typos
-            if task == "cv" and cfg["evaluate"]["cv"]["method"] != "chrono":
-                raise ValueError("The cv task requires evaluate.cv.method=chrono")
+            if task == "cv" and cfg["evaluate"]["cv"]["method"] not in CV_METHODS:
+                raise ValueError(f"The cv task requires evaluate.cv.method in {CV_METHODS}")
             variant = _variant_name(dataset, grid_point)
             label = ", ".join([f"dataset={dataset}"] +
                               [f"{k.split('.')[-1]}={_label(v)}" for k, v in grid_point.items()])

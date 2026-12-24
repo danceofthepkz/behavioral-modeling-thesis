@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1354" viewBox="0 0 1240 1354" font-family='"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif'>
+<title>RL 模型的积木：S/A/B 底座与 R/C/F 模块</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40" y="54" font-size="26" fill="#0b0b0b" font-weight="600" text-anchor="start">RL 模型的积木：3 种学习底座 + 3 种历史模块</text>
+<text x="40" y="84" font-size="15" fill="#52514e" font-weight="400" text-anchor="start">每个模型 = 选一个底座（S / A / B）+ 任意叠加 R、C、F。所有模型共用同一个公式。</text>
+<rect x="40" y="112" width="1160" height="104" rx="14" fill="#f7f6f2"/>
+<text x="64" y="144" font-size="13" fill="#898781" font-weight="600" text-anchor="start">每个 trial</text>
+<text x="64" y="176" font-size="21"><tspan fill="#0b0b0b" font-weight="600">logit  =  </tspan><tspan fill="#2a78d6" font-weight="600">[底座项 S/A/B]</tspan><tspan fill="#898781" font-weight="600">  +  b</tspan><tspan fill="#1baf7a" font-weight="600">  +  [R 项]</tspan><tspan fill="#eb6834" font-weight="600">  +  [C 项]</tspan><tspan fill="#4a3aa7" font-weight="600">  +  [F 项]</tspan><tspan fill="#0b0b0b" font-weight="600">        →        P(选 High) = σ(logit)</tspan></text>
+<text x="64" y="202" font-size="13.5" fill="#52514e" font-weight="400" text-anchor="start">先用当前的记忆算出概率，看到这次的选择和输赢后，再更新记忆。不用的模块 = 权重设为 0，这一项就消失。b 是固定偏好。</text>
+<text x="40" y="262" font-size="18" fill="#0d366b" font-weight="600" text-anchor="start">① 学习底座（三选一）：鼠怎么学这个任务</text>
+<rect x="40" y="278" width="373" height="424" rx="14" fill="#ffffff" stroke="#e1e0d9" stroke-width="1"/>
+<path d="M40 292 a14 14 0 0 1 14 -14 h345 a14 14 0 0 1 14 14 v46 h-373 z" fill="#e8f1fc"/>
+<rect x="40" y="278" width="6" height="424" rx="3" fill="#2a78d6"/>
+<text x="62" y="308" font-size="19" fill="#0d366b" font-weight="600" text-anchor="start">S   分刺激学习</text>
+<text x="62" y="329" font-size="12.5" fill="#0d366b" font-weight="400" text-anchor="start">stimulus-specific value · 本 thesis 新增</text>
+<text x="154" y="364" font-size="11" fill="#898781" font-weight="500" text-anchor="middle">选 H</text>
+<text x="234" y="364" font-size="11" fill="#898781" font-weight="500" text-anchor="middle">选 L</text>
+<text x="62" y="386" font-size="11.5" fill="#52514e" font-weight="400" text-anchor="start">听到 High</text>
+<rect x="118" y="370" width="74" height="21" rx="6" fill="#e8f1fc" stroke="#2a78d6"/><text x="155.0" y="385.5" font-size="13" fill="#0d366b" font-weight="500" text-anchor="middle">Q(High,H)</text>
+<rect x="198" y="370" width="74" height="21" rx="6" fill="#e8f1fc" stroke="#2a78d6"/><text x="235.0" y="385.5" font-size="13" fill="#0d366b" font-weight="500" text-anchor="middle">Q(High,L)</text>
+<text x="62" y="410" font-size="11.5" fill="#52514e" font-weight="400" text-anchor="start">听到 Low</text>
+<rect x="118" y="394" width="74" height="21" rx="6" fill="#f7f6f2" stroke="#e1e0d9"/><text x="155.0" y="409.5" font-size="13" fill="#52514e" font-weight="500" text-anchor="middle">Q(Low,H)</text>
+<rect x="198" y="394" width="74" height="21" rx="6" fill="#f7f6f2" stroke="#e1e0d9"/><text x="235.0" y="409.5" font-size="13" fill="#52514e" font-weight="500" text-anchor="middle">Q(Low,L)</text>
+<text x="284" y="400" font-size="11.5" fill="#898781" font-weight="400" text-anchor="start">← 两个声音各一本账</text>
+<text x="62" y="442" font-size="12" fill="#898781" font-weight="600" text-anchor="start">选择时（底座项）</text>
+<text x="62" y="464" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">β<tspan baseline-shift="sub" font-size="75%">Q</tspan> × [ Q(当前声音,H) − Q(当前声音,L) ]</text>
+<text x="62" y="494" font-size="12" fill="#898781" font-weight="600" text-anchor="start">怎么更新</text>
+<text x="62" y="516" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">只改刚用过的那一格：</text>
+<text x="62" y="538" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">Q ← Q + α × (r − Q)</text>
+<text x="62" y="568" font-size="12" fill="#898781" font-weight="600" text-anchor="start">直觉</text>
+<text x="62" y="590" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">学的是“这个声音该配哪个方向”。</text>
+<text x="62" y="612" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">学 High 的经验不会转移到 Low。</text>
+<rect x="62" y="662" width="76" height="24" rx="12" fill="#e8f1fc"/><text x="100.0" y="679" font-size="12" fill="#0d366b" font-weight="500" text-anchor="middle">看声音 ✓</text>
+<rect x="148" y="662" width="76" height="24" rx="12" fill="#e8f1fc"/><text x="186.0" y="679" font-size="12" fill="#0d366b" font-weight="500" text-anchor="middle">看输赢 ✓</text>
+<rect x="433" y="278" width="373" height="424" rx="14" fill="#ffffff" stroke="#e1e0d9" stroke-width="1"/>
+<path d="M433 292 a14 14 0 0 1 14 -14 h345 a14 14 0 0 1 14 14 v46 h-373 z" fill="#e8f1fc"/>
+<rect x="433" y="278" width="6" height="424" rx="3" fill="#2a78d6"/>
+<text x="455" y="308" font-size="19" fill="#0d366b" font-weight="600" text-anchor="start">A   只学方向可靠性</text>
+<text x="455" y="329" font-size="12.5" fill="#0d366b" font-weight="400" text-anchor="start">Collina 等原代码的 simple model（A0）</text>
+<rect x="455" y="366" width="90" height="30" rx="6" fill="#e8f1fc" stroke="#2a78d6"/><text x="500.0" y="386.0" font-size="13" fill="#0d366b" font-weight="500" text-anchor="middle">Q(H)</text>
+<rect x="559" y="366" width="90" height="30" rx="6" fill="#e8f1fc" stroke="#2a78d6"/><text x="604.0" y="386.0" font-size="13" fill="#0d366b" font-weight="500" text-anchor="middle">Q(L)</text>
+<text x="663" y="386" font-size="11.5" fill="#898781" font-weight="400" text-anchor="start">← 不分声音，只有两个数</text>
+<text x="455" y="442" font-size="12" fill="#898781" font-weight="600" text-anchor="start">选择时（底座项）</text>
+<text x="455" y="464" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">听到 High 看 Q(H)；听到 Low 看 −Q(L)</text>
+<text x="455" y="486" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">logit = 5 × (m + 2b)，温度固定为 5</text>
+<text x="455" y="516" font-size="12" fill="#898781" font-weight="600" text-anchor="start">怎么更新</text>
+<text x="455" y="538" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">只改选的方向：Q(c) ← Q(c) + α·δ</text>
+<text x="455" y="560" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">δ = r − Q(c)</text>
+<text x="455" y="590" font-size="12" fill="#898781" font-weight="600" text-anchor="start">直觉</text>
+<text x="455" y="612" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">“声音配哪边”是写死的，</text>
+<text x="455" y="634" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">只学“哪个方向靠谱”。</text>
+<rect x="455" y="662" width="76" height="24" rx="12" fill="#e8f1fc"/><text x="493.0" y="679" font-size="12" fill="#0d366b" font-weight="500" text-anchor="middle">看声音 ✓</text>
+<rect x="541" y="662" width="76" height="24" rx="12" fill="#e8f1fc"/><text x="579.0" y="679" font-size="12" fill="#0d366b" font-weight="500" text-anchor="middle">看输赢 ✓</text>
+<rect x="826" y="278" width="373" height="424" rx="14" fill="#ffffff" stroke="#e1e0d9" stroke-width="1"/>
+<path d="M826 292 a14 14 0 0 1 14 -14 h345 a14 14 0 0 1 14 14 v46 h-373 z" fill="#e8f1fc"/>
+<rect x="826" y="278" width="6" height="424" rx="3" fill="#2a78d6"/>
+<text x="848" y="308" font-size="19" fill="#0d366b" font-weight="600" text-anchor="start">B   A + 反向耦合 γ</text>
+<text x="848" y="329" font-size="12.5" fill="#0d366b" font-weight="400" text-anchor="start">Collina 等的 choice-history model（原 A+R）</text>
+<rect x="848" y="366" width="90" height="30" rx="6" fill="#e8f1fc" stroke="#2a78d6"/><text x="893.0" y="386.0" font-size="13" fill="#0d366b" font-weight="500" text-anchor="middle">Q(选的) ↑</text>
+<rect x="952" y="366" width="90" height="30" rx="6" fill="#e8f1fc" stroke="#2a78d6"/><text x="997.0" y="386.0" font-size="13" fill="#0d366b" font-weight="500" text-anchor="middle">Q(没选的) ↓</text>
+<text x="1056" y="380" font-size="11.5" fill="#898781" font-weight="400" text-anchor="start">← 一个涨，另一个</text>
+<text x="1070" y="396" font-size="11.5" fill="#898781" font-weight="400" text-anchor="start">按 γ 反向跌</text>
+<text x="848" y="442" font-size="12" fill="#898781" font-weight="600" text-anchor="start">选择时（底座项）</text>
+<text x="848" y="464" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">和 A 一样</text>
+<text x="848" y="494" font-size="12" fill="#898781" font-weight="600" text-anchor="start">怎么更新</text>
+<text x="848" y="516" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">选的方向  + α·δ</text>
+<text x="848" y="538" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">没选的方向 − γ·α·δ（反方向）</text>
+<text x="848" y="568" font-size="12" fill="#898781" font-weight="600" text-anchor="start">直觉</text>
+<text x="848" y="590" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">赢了：更想重复这个方向；输了：更想换边。</text>
+<text x="848" y="612" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">γ = 0 就是 A；γ = 1 完全不看声音。</text>
+<rect x="848" y="662" width="76" height="24" rx="12" fill="#e8f1fc"/><text x="886.0" y="679" font-size="12" fill="#0d366b" font-weight="500" text-anchor="middle">看声音 ✓</text>
+<rect x="934" y="662" width="76" height="24" rx="12" fill="#e8f1fc"/><text x="972.0" y="679" font-size="12" fill="#0d366b" font-weight="500" text-anchor="middle">看输赢 ✓</text>
+<text x="40" y="756" font-size="18" fill="#0b0b0b" font-weight="600" text-anchor="start">② 历史模块（可以叠加）：除了学任务，鼠还受什么影响</text>
+<rect x="40" y="772" width="373" height="372" rx="14" fill="#ffffff" stroke="#e1e0d9" stroke-width="1"/>
+<path d="M40 786 a14 14 0 0 1 14 -14 h345 a14 14 0 0 1 14 14 v46 h-373 z" fill="#e3f5ee"/>
+<rect x="40" y="772" width="6" height="372" rx="3" fill="#1baf7a"/>
+<text x="62" y="802" font-size="19" fill="#0b5a3f" font-weight="600" text-anchor="start">R   动作价值 V</text>
+<text x="62" y="823" font-size="12.5" fill="#0b5a3f" font-weight="400" text-anchor="start">跟着奖励走 · 不管是哪个声音</text>
+<text x="62" y="860" font-size="12" fill="#898781" font-weight="600" text-anchor="start">记什么</text>
+<text x="62" y="882" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">V(H)、V(L)：最近选这边拿到多少奖励</text>
+<text x="62" y="912" font-size="12" fill="#898781" font-weight="600" text-anchor="start">加到 logit</text>
+<text x="62" y="934" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">+ β<tspan baseline-shift="sub" font-size="75%">V</tspan> × [ V(H) − V(L) ]</text>
+<text x="62" y="964" font-size="12" fill="#898781" font-weight="600" text-anchor="start">怎么更新</text>
+<text x="62" y="986" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">V(选的) ← V + α<tspan baseline-shift="sub" font-size="75%">V</tspan> × (r − V)</text>
+<text x="62" y="1016" font-size="12" fill="#898781" font-weight="600" text-anchor="start">直觉</text>
+<text x="62" y="1038" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">“最近 H 给的奖励多，就多选 H”。</text>
+<rect x="62" y="1104" width="76" height="24" rx="12" fill="#f1f0ec"/><text x="100.0" y="1121" font-size="12" fill="#898781" font-weight="500" text-anchor="middle">看声音 ✗</text>
+<rect x="148" y="1104" width="76" height="24" rx="12" fill="#e3f5ee"/><text x="186.0" y="1121" font-size="12" fill="#0b5a3f" font-weight="500" text-anchor="middle">看输赢 ✓</text>
+<rect x="433" y="772" width="373" height="372" rx="14" fill="#ffffff" stroke="#e1e0d9" stroke-width="1"/>
+<path d="M433 786 a14 14 0 0 1 14 -14 h345 a14 14 0 0 1 14 14 v46 h-373 z" fill="#fdece4"/>
+<rect x="433" y="772" width="6" height="372" rx="3" fill="#eb6834"/>
+<text x="455" y="802" font-size="19" fill="#8a3511" font-weight="600" text-anchor="start">C   选择惯性 k</text>
+<text x="455" y="823" font-size="12.5" fill="#8a3511" font-weight="400" text-anchor="start">Lebedeva 等 PR 模型里的 P（perseveration）</text>
+<text x="455" y="860" font-size="12" fill="#898781" font-weight="600" text-anchor="start">记什么</text>
+<text x="455" y="882" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">k ∈ [−1, 1]：最近选择的滑动平均</text>
+<text x="455" y="912" font-size="12" fill="#898781" font-weight="600" text-anchor="start">加到 logit</text>
+<text x="455" y="934" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">+ β<tspan baseline-shift="sub" font-size="75%">C</tspan> × k</text>
+<text x="455" y="964" font-size="12" fill="#898781" font-weight="600" text-anchor="start">怎么更新</text>
+<text x="455" y="986" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">k ← (1 − α<tspan baseline-shift="sub" font-size="75%">C</tspan>)·k + α<tspan baseline-shift="sub" font-size="75%">C</tspan> × (选 H +1 / 选 L −1)</text>
+<text x="455" y="1016" font-size="12" fill="#898781" font-weight="600" text-anchor="start">直觉</text>
+<text x="455" y="1038" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">“最近老选 H，就继续选 H”，</text>
+<text x="455" y="1060" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">输了也照样重复。</text>
+<rect x="455" y="1104" width="76" height="24" rx="12" fill="#f1f0ec"/><text x="493.0" y="1121" font-size="12" fill="#898781" font-weight="500" text-anchor="middle">看声音 ✗</text>
+<rect x="541" y="1104" width="76" height="24" rx="12" fill="#f1f0ec"/><text x="579.0" y="1121" font-size="12" fill="#898781" font-weight="500" text-anchor="middle">看输赢 ✗</text>
+<rect x="826" y="772" width="373" height="372" rx="14" fill="#ffffff" stroke="#e1e0d9" stroke-width="1"/>
+<path d="M826 786 a14 14 0 0 1 14 -14 h345 a14 14 0 0 1 14 14 v46 h-373 z" fill="#ebe8f8"/>
+<rect x="826" y="772" width="6" height="372" rx="3" fill="#4a3aa7"/>
+<text x="848" y="802" font-size="19" fill="#2e2475" font-weight="600" text-anchor="start">F   选择 × 反馈历史 h</text>
+<text x="848" y="823" font-size="12.5" fill="#2e2475" font-weight="400" text-anchor="start">Lebedeva 等 PR 模型里的 R</text>
+<text x="848" y="860" font-size="12" fill="#898781" font-weight="600" text-anchor="start">记什么</text>
+<text x="848" y="882" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">h ∈ [−1, 1]：(选择 ±1) × (赢 +1 / 输 −1)</text>
+<text x="848" y="904" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">的滑动平均，指向“刚才对的那边”</text>
+<text x="848" y="934" font-size="12" fill="#898781" font-weight="600" text-anchor="start">加到 logit</text>
+<text x="848" y="956" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">+ β<tspan baseline-shift="sub" font-size="75%">F</tspan> × h</text>
+<text x="848" y="986" font-size="12" fill="#898781" font-weight="600" text-anchor="start">怎么更新</text>
+<text x="848" y="1008" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">h ← (1 − α<tspan baseline-shift="sub" font-size="75%">F</tspan>)·h + α<tspan baseline-shift="sub" font-size="75%">F</tspan> × 选择 × 反馈</text>
+<text x="848" y="1038" font-size="12" fill="#898781" font-weight="600" text-anchor="start">⚠ 本任务特有</text>
+<text x="848" y="1060" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">选对必有奖励，所以 h 正好等于</text>
+<text x="848" y="1082" font-size="14" fill="#0b0b0b" font-weight="400" text-anchor="start">“最近听到的声音”的历史。</text>
+<rect x="848" y="1104" width="76" height="24" rx="12" fill="#f1f0ec"/><text x="886.0" y="1121" font-size="12" fill="#898781" font-weight="500" text-anchor="middle">看声音 ✗</text>
+<rect x="934" y="1104" width="76" height="24" rx="12" fill="#ebe8f8"/><text x="972.0" y="1121" font-size="12" fill="#2e2475" font-weight="500" text-anchor="middle">看输赢 ✓</text>
+<text x="40" y="1194" font-size="18" fill="#0b0b0b" font-weight="600" text-anchor="start">③ 拼起来：模型名 = 底座 + 模块</text>
+<rect x="40" y="1212" width="162" height="34" rx="17" fill="#e8f1fc"/>
+<text x="56" y="1234" font-size="14"><tspan fill="#0d366b" font-weight="700">S0</tspan><tspan fill="#52514e">  只有 S 底座</tspan></text>
+<rect x="212" y="1212" width="157" height="34" rx="17" fill="#fdece4"/>
+<text x="228" y="1234" font-size="14"><tspan fill="#8a3511" font-weight="700">S+C</tspan><tspan fill="#52514e">  S + 惯性</tspan></text>
+<rect x="379" y="1212" width="249" height="34" rx="17" fill="#ebe8f8"/>
+<text x="395" y="1234" font-size="14"><tspan fill="#2e2475" font-weight="700">S+R+F+C</tspan><tspan fill="#52514e">  S + 三个模块全开</tspan></text>
+<rect x="638" y="1212" width="221" height="34" rx="17" fill="#e8f1fc"/>
+<text x="654" y="1234" font-size="14"><tspan fill="#0d366b" font-weight="700">A0 / B0</tspan><tspan fill="#52514e">  论文的两个原模型</tspan></text>
+<rect x="869" y="1212" width="217" height="34" rx="17" fill="#ebe8f8"/>
+<text x="885" y="1234" font-size="14"><tspan fill="#2e2475" font-weight="700">B+F+C</tspan><tspan fill="#52514e">  B + F + C</tspan></text>
+<rect x="40" y="1256" width="176" height="34" rx="17" fill="#f1f0ec"/>
+<text x="56" y="1278" font-size="14"><tspan fill="#3a3936" font-weight="700">M1</tspan><tspan fill="#52514e">  只有 b，不学习</tspan></text>
+<rect x="226" y="1256" width="260" height="34" rx="17" fill="#f1f0ec"/>
+<text x="242" y="1278" font-size="14"><tspan fill="#3a3936" font-weight="700">M2</tspan><tspan fill="#52514e">  只看上一次输赢（F 的特例）</tspan></text>
+<text x="40" y="1320" font-size="14" fill="#52514e" font-weight="400" text-anchor="start">主实验共 18 个模型：M1、M2；S 族 8 个（R、C、F 全组合）；A 族、B 族各 4 个（C、F 的组合）。</text>
+</svg>

@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .config import load_datasets_yaml, load_models_yaml, results_root, stable_hash
 from .data import load_mouse
-from .evaluate import chrono_cv, evaluate_fit, verify_cv_record
+from .evaluate import chrono_cv, evaluate_fit, kfold_cv, verify_any_cv_record
 from .fit.mle import fit_mle
 from .models import params as P
 from .models.registry import build_registry, parents, reset_flags
@@ -25,6 +25,9 @@ from .preprocess import preprocess
 PACKAGE_DIR = Path(__file__).resolve().parent
 SCIENCE_SOURCES = ("models", "fit", "data.py", "preprocess.py", "evaluate.py", "validate.py",
                    "ppc.py", "provenance.py", "service.py", "tasks.py", "audit_cv.py")
+
+
+CV_METHODS = ("chrono", "session_kfold")
 
 
 def code_version():
@@ -90,9 +93,10 @@ def warm_start_from(spec, parent_params):
 
 
 def get_cv(ctx, model_name, mouse, cfg):
-    """Fit only chronological training blocks, leaving all full-data fits intact."""
-    if cfg["evaluate"]["cv"]["method"] != "chrono":
-        raise ValueError("The cv task requires evaluate.cv.method=chrono")
+    """Fit only CV training blocks (chrono or session_kfold), leaving full-data fits intact."""
+    method = cfg["evaluate"]["cv"]["method"]
+    if method not in CV_METHODS:
+        raise ValueError(f"The cv task requires evaluate.cv.method in {CV_METHODS}")
     spec = ctx.models[model_name]
     raw = load_mouse(mouse, cfg)
     trials, lik = preprocess(raw, cfg)
@@ -101,19 +105,32 @@ def get_cv(ctx, model_name, mouse, cfg):
     reset = reset_flags(cfg["model"]["session_reset"])
     if path.exists():
         cached = read_json(path)
-        verify_cv_record(spec, trials, lik, reset, cached)
+        verify_any_cv_record(spec, trials, lik, reset, cached)
         return cached
-    warm, parent_nll = [], {}
-    if cfg["evaluate"]["cv"].get("warm_start_from_nested", False):
-        for parent in parents(spec, ctx.models):
-            previous = get_cv(ctx, parent, mouse, cfg)
-            training = previous["cv_record"]["training_fit"]
-            warm.append(warm_start_from(spec, training["params"]))
-            parent_nll[parent] = training["nll"]
     seed = seed_for(cfg["fit"]["seed"], model_name, mouse) + 7
-    result = chrono_cv(spec, trials, lik, reset, cfg["fit"], seed,
-                       cfg["evaluate"]["cv"]["train_frac"], warm_starts=warm,
-                       training_parent_nll=parent_nll)
+    nested = cfg["evaluate"]["cv"].get("warm_start_from_nested", False)
+    if method == "chrono":
+        warm, parent_nll = [], {}
+        if nested:
+            for parent in parents(spec, ctx.models):
+                previous = get_cv(ctx, parent, mouse, cfg)
+                training = previous["cv_record"]["training_fit"]
+                warm.append(warm_start_from(spec, training["params"]))
+                parent_nll[parent] = training["nll"]
+        result = chrono_cv(spec, trials, lik, reset, cfg["fit"], seed,
+                           cfg["evaluate"]["cv"]["train_frac"], warm_starts=warm,
+                           training_parent_nll=parent_nll)
+    else:
+        n_folds = int(cfg["evaluate"]["cv"]["n_folds"])
+        warm, parent_nll = [[] for _ in range(n_folds)], {}
+        if nested:
+            for parent in parents(spec, ctx.models):
+                folds = get_cv(ctx, parent, mouse, cfg)["cv_record"]["folds"]
+                for f, rec in enumerate(folds):
+                    warm[f].append(warm_start_from(spec, rec["training_fit"]["params"]))
+                parent_nll[parent] = [rec["training_fit"]["nll"] for rec in folds]
+        result = kfold_cv(spec, trials, lik, reset, cfg["fit"], seed, n_folds,
+                          warm_starts=warm if nested else None, training_parent_nll=parent_nll)
     result.update({"model": model_name, "mouse": mouse, "spec": spec.to_dict(), "key": key,
                    "data_file": raw.meta["file"], "data_sha256": raw.meta["sha256"],
                    "variant_used": raw.meta["variant_used"], "ct_source": raw.ct_source,
@@ -143,7 +160,7 @@ def get_or_fit(ctx, model_name, mouse, cfg):
             parent_nll[parent] = fit["nll"]
     seed = seed_for(cfg["fit"]["seed"], model_name, mouse)
     result = fit_mle(spec, trials, lik, reset, cfg["fit"], seed, warm)
-    cv = get_cv(ctx, model_name, mouse, cfg) if cfg["evaluate"]["cv"]["method"] == "chrono" else None
+    cv = get_cv(ctx, model_name, mouse, cfg) if cfg["evaluate"]["cv"]["method"] in CV_METHODS else None
     result.update(evaluate_fit(spec, trials, lik, reset, result, cfg, seed, cv_result=cv))
     result.update({
         "model": model_name, "mouse": mouse, "key": key, "spec": spec.to_dict(),
