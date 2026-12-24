@@ -1,101 +1,65 @@
-# Behavioral Dynamics in Auditory Categorization
+# Learning to Categorize Sounds
 
-Comparing continuous adaptation and latent strategy switching in trial-by-trial decision behavior.
+Analysis code for the undergraduate thesis *Learning to Categorize Sounds: Static, Dynamic, and Reinforcement-Learning Models of Choice in Mouse Auditory Category Learning* (Kangze (Steven) Peng, Swarthmore College, 2026; advisor: Professor Joshua Goldwyn).
 
-## Research Question
+The thesis reanalyzes the 19 mice of [Collina et al. (2025)](https://doi.org/10.1038/s41598-024-82219-8) with three classes of models that share one logit (bias, stimulus, choice history, win-stay/lose-shift) and asks what the drifting choice bias is and what drives it.
 
-Animals gradually change their choices during learning, but observed behavior alone may not reveal whether they are continuously adapting or switching between discrete strategies.
+## Notebooks
 
-This project asks:
+One notebook per part of the Results. Each one states the model, contains the fitting code, and reproduces the numbers and figures of the thesis. The notebooks are saved with their outputs, so they can be read on GitHub without running anything.
 
-> When several models predict the same choices, what evidence distinguishes the decision processes they imply?
+| notebook | thesis | question | finding |
+|---|---|---|---|
+| [1_static_glm](notebooks/1_static_glm.ipynb) | 3.2, 4.1 | What drives choices after learning? | Mostly the stimulus. One-trial-back history adds little, and what it adds looks like lose-stay. |
+| [2_dynamic_glm_psytrack](notebooks/2_dynamic_glm_psytrack.ipynb) | 3.3, 4.2 | Does the bias drift in all mice? | Yes, during and after learning. With a drifting bias the one-trial-back history terms add nothing. |
+| [3_rl_models](notebooks/3_rl_models.ipynb) | 3.4, 4.3 | Which kind of history improves prediction? | Only a slow, reward-independent choice kernel. Models with it cannot reproduce the learning when simulated. |
+| [4_choice_kernel_vs_bias](notebooks/4_choice_kernel_vs_bias.ipynb) | 4.4 | Does the choice kernel explain the drift or follow it? | It follows the drift: it moves with the PsyTrack bias in 18 of 19 mice. |
 
-## Motivation
+## Layout
 
-A model can predict choices well while supporting the wrong explanation of the underlying behavior. I compare models with different assumptions about how decision strategies change over time.
+| path | contents |
+|---|---|
+| `notebooks/` | the four notebooks and `common.py` (data loading, statistics, plotting) |
+| `results/` | per-mouse result tables read and written by the notebooks |
+| `figures/` | the figures of the thesis, written by the notebooks |
+| `rl_ladder/` | the package that fits, cross-validates and simulates the eighteen reinforcement-learning models (see its [README](rl_ladder/README.md)) |
+| `docs/`, `audit/` | an [interactive article](https://danceofthepkz.github.io/behavioral-modeling-thesis/auditory_categorization_learning/) on the same data and the scripts that check it |
 
-## My Role
+## Data and original code
 
-I maintain the thesis analysis workflow in a collaborative lab repository. My work includes:
+The data were collected by the Geffen laboratory at the University of Pennsylvania and are available at <https://doi.org/10.5061/dryad.73n5tb359>. The original analysis code is at <https://github.com/geffenlab/CategorizationStrategies>. The preprocessing (`helperFns.getD`) and the saved PsyTrack fits used here come from that code.
 
-- implementing and evaluating trial-level behavioral models;
-- comparing fixed, continuously varying, and latent-state explanations;
-- using held-out prediction and model comparison to evaluate competing accounts;
-- analyzing choice-history effects and differences across individual animals;
-- documenting weekly analyses and preparing interpretable figures.
+No trial data are stored in this repository. `results/` holds only summaries per mouse and model for the 19 published mice.
 
-## Model Comparison Framework
+## Running
 
-| Model | Assumption | Question it tests |
-| --- | --- | --- |
-| Static logistic regression | Behavioral weights remain fixed | Is one stable strategy sufficient? |
-| Dynamic logistic regression (PsyTrack) | Weights change smoothly over time | Does behavior reflect continuous adaptation? |
-| GLM-HMM | Behavior switches among discrete latent states | Do apparent changes reflect strategy switching? |
-| Reinforcement learning | Choices update through trial-by-trial feedback | Can learning dynamics explain the observed choices? |
-
-## Current Status
-
-This is an ongoing undergraduate thesis project. The current analysis compares model fit, held-out prediction, history effects, and inferred behavioral dynamics across individual animals.
-
-## Public Release Plan
-
-This repository will contain only materials approved for public release:
-
-- `figures/` - approved summary figures;
-- `src/` - cleaned analysis code;
-- `notebooks/` - reproducible demonstrations using non-sensitive or synthetic data;
-- `docs/` - methods notes and model descriptions.
-
-The interactive article uses the previously published old-mouse dataset, including the GS027 stimulus-category and choice sequences approved for this public edition. Newer unpublished experimental data and internal lab materials are not included.
-
-## Acknowledgments
-
-This work is conducted with Prof. Joshua Goldwyn at Swarthmore College. The active research workflow is maintained in a private collaborative repository.
-
-## Project Status
-
-Work in progress. Results and code will be added after review and approval.
-
-## Interactive article
-
-The first public edition is available at:
-
-https://danceofthepkz.github.io/behavioral-modeling-thesis/auditory_categorization_learning/
-
-The English article contains five connected sections: recorded learning in 19 mice, a reinforcement learning simulation with synchronized learning curves, conditional prediction versus rollout diagnostics, static/dynamic/latent-state explanations, and choice-history analyses. It follows a continuous article layout inspired by Distill.
-
-### Run locally
-
-```sh
-python3 -m http.server 8000 --directory docs
+```bash
+pip install -r requirements.txt
+jupyter lab notebooks
 ```
 
-Open `http://localhost:8000/auditory_categorization_learning/`. The website is static; no build step is needed. D3 and Three.js are loaded from version-pinned CDNs.
+Without the trial data, the notebooks load the tables in `results/` and redo the statistics and figures. To refit, point two environment variables at your copy of the data before starting Jupyter:
 
-### Publish
+| variable | folder | used by |
+|---|---|---|
+| `CATEGORIZATION_DATA` | the `data/` folder of the original code, with `Trajectories/with_bias_learning/<mouse>_trainingDataBias.pkl` and `Trajectories/with_bias_testing/<mouse>_biasTestingData.pkl` | notebooks 1, 2, 4 |
+| `RL_LADDER_DATA` | one `<mouse>.npz` per mouse with the fields `choice`, `answer`, `reward`, `session` | notebook 4, `rl_ladder` |
 
-GitHub Pages is configured to deploy the `docs` directory on `main`. The repository name stays unchanged; `auditory_categorization_learning` is the article path. Publishing does not require a backend.
+Notebook 1 refits in a few seconds. Notebook 2 refits its two example mice; the cross-validation for all mice takes hours and is off by default (`RERUN = False`). The reinforcement-learning models were fit on Swarthmore's Firebird cluster with `rl_ladder`; notebook 3 lists the commands and reads the saved results.
 
-### Data and interpretation
+## Result tables
 
-The website's `results.json` includes behavioral aggregates, published GS027 category/choice sequences, existing model comparison results, and source-file SHA-256 checksums. The 50-run rollout diagnostic was computed from existing GS027 parameters without refitting. The visual mouse and apparatus are illustrative, not a biomechanical or connectome model. Random-trial cross-validation is not a forecast of future training. Inferred GLM-HMM states are not directly observed psychological states.
+| file | one row per | contents |
+|---|---|---|
+| `data_overview.csv` | mouse | sessions, trials and accuracy in training and testing |
+| `static_glm/{testing,training}.csv` | mouse and model | held-out log loss and fitted weights |
+| `psytrack/cv.csv` | mouse and stage | held-out log loss of the static GLM and PsyTrack, with and without history terms |
+| `rl/cv_scores.csv` | mouse, model, kernel setting | held-out negative log-likelihood per trial (five-fold) |
+| `rl/fits.csv` | mouse, model, kernel setting | full-data fit: likelihood, BIC, parameters |
+| `rl/replication.csv` | mouse and model | A0 and B0 against the published fits |
+| `rl/recovery_datasets.csv` | simulated data set | generating model, winning model, true parameters |
+| `rl/simulation_error.csv` | mouse, model, kernel setting | error of the simulated learning curve |
+| `rl/chronological_cv_contrasts.csv` | contrast | gains under the earlier chronological split |
+| `compare/bias_tracking.csv` | mouse | correlations of the choice-kernel term with the PsyTrack bias |
 
-
-### Numerical verification
-
-The article includes a [numerical audit](docs/auditory_categorization_learning/audit-report.json) and an [original Python reference run](docs/auditory_categorization_learning/reference-run.json). The audit passed 787 checks against the analysis source. Browser choices and rewards match exactly under the same random stream; the maximum numerical difference in probabilities, Q values, and rolling curves is 2.22e-16. The three reference plots match the original plotting function at all 400 points per trace.
-
-Paper Figure 1 and thesis analyses use different training cutoffs. The article now offers both windows. A new Python seed (2021) makes the simulation reproducible; the historical notebook did not seed Python’s random module, so the original paper’s particular random realization is not claimed. Saved GLM, PsyTrack, and GLM-HMM results were checked against CSV exports without refitting.
-
-To rerun with the original analysis checkout and its data available:
-
-```sh
-python3 audit_and_export.py /path/to/AuditoryCategorizationSwat
-```
-
-
-### Published study and thesis work
-
-The paper’s public code is at https://github.com/geffenlab/CategorizationStrategies and its data at https://doi.org/10.5061/dryad.73n5tb359. Steven Peng’s thesis analyses are ongoing; the full thesis analysis code has not yet been publicly released. The website presents selected preliminary summaries and its own implementation and validation files.
-
-The 3D apparatus illustrates a head-fixed mouse, forepaw wheel, and lick spout. Water delivery follows the existing binary RL reward. The paper reports approximately 4–5 μL per reward; the animation does not model hydration, licking biomechanics, or measured motion.
+Scores are in nats per trial; gains are reported as % per trial, $100\,(e^{\text{gain}} - 1)$. "Kernel setting" is whether the choice kernel is carried over between days (`carried`, reported in the thesis) or reset each day (`reset`).

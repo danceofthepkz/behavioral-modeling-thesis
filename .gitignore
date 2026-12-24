@@ -1,0 +1,15 @@
+.DS_Store
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+
+# Never commit trial data.
+*.npz
+*.pkl
+*.mat
+
+# Local exports and notes that include unpublished mice or machine-specific paths.
+rl_results_export/
+rl_results_summary.md
+RECOVERY_RETRY.md

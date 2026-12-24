@@ -1,0 +1,9 @@
+# For the notebooks (Python 3.11). rl_ladder has its own requirements file.
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+joblib
+psytrack==2.0.2
+jupyterlab
