@@ -126,8 +126,8 @@ input data and this code release as well.
 After running `verify-cv`, download on the Mac:
 
 ```sh
-scp -r kpeng1-swat@firebird.swarthmore.edu:~/rl_ladder_v021/results/runs/feedback_cv_audit_v021 \
-  /Users/danceofthepkz/Desktop/00_Inbox/cogsthesis/behavioral-modeling-thesis/rl_ladder/results/firebird/
+scp -r <user>@firebird.swarthmore.edu:~/rl_ladder_v021/results/runs/feedback_cv_audit_v021 \
+  results/firebird/
 ```
 
 Store the v0.2.1 code archive alongside the downloaded run. The preserved

@@ -74,7 +74,7 @@ These are prepared validation stages, not already completed results. Earlier
 Upload from the local computer:
 
 ```bash
-scp /Users/danceofthepkz/Desktop/00_Inbox/cogsthesis/behavioral-modeling-thesis/rl_ladder/dist/rl_ladder_v023_ready.tar.gz kpeng1-swat@firebird.swarthmore.edu:~/
+scp dist/rl_ladder_v023_ready.tar.gz <user>@firebird.swarthmore.edu:~/
 ```
 
 On Firebird, unpack into a new folder and reuse the existing environment/data:
@@ -135,7 +135,7 @@ single pilot is an execution check, not a recovery result.
 Run the following on the local computer after collection and verification:
 
 ```bash
-scp -r kpeng1-swat@firebird.swarthmore.edu:~/rl_ladder_v023/results/runs/main_ladder_v023 /Users/danceofthepkz/Desktop/00_Inbox/cogsthesis/behavioral-modeling-thesis/rl_ladder/results/firebird/
+scp -r <user>@firebird.swarthmore.edu:~/rl_ladder_v023/results/runs/main_ladder_v023 results/firebird/
 ```
 
 Also preserve the run plan, cluster logs, package checksum and environment.

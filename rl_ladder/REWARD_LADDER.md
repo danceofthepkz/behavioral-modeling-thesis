@@ -118,8 +118,8 @@ Download the whole run, including its plan and per-model JSON records. From
 the Mac terminal:
 
 ```sh
-scp -r kpeng1-swat@firebird.swarthmore.edu:~/rl_ladder_v022/results/runs/reward_ladder_v022 \
-  /Users/danceofthepkz/Desktop/00_Inbox/cogsthesis/behavioral-modeling-thesis/rl_ladder/results/firebird/
+scp -r <user>@firebird.swarthmore.edu:~/rl_ladder_v022/results/runs/reward_ladder_v022 \
+  results/firebird/
 ```
 
 Important summary files:

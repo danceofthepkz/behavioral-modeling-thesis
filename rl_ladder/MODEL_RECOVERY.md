@@ -54,7 +54,7 @@ history. Short smoke windows are execution checks only.
 Run on the **local Mac**:
 
 ```bash
-scp /Users/danceofthepkz/Desktop/00_Inbox/cogsthesis/behavioral-modeling-thesis/rl_ladder/dist/rl_ladder_v024_ready.tar.gz kpeng1-swat@firebird.swarthmore.edu:~/
+scp dist/rl_ladder_v024_ready.tar.gz <user>@firebird.swarthmore.edu:~/
 ```
 
 Then on **Firebird**, create a new directory (preserve the v0.2.3 archive):
